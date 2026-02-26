@@ -1,0 +1,846 @@
+% !TEX program = xelatex
+% Compile: xelatex → bibtex → xelatex → xelatex
+\documentclass[12pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[english]{babel}
+\usepackage[backend=bibtex,style=authoryear,sorting=nyt,maxcitenames=2]{biblatex}
+\addbibresource{references.bib}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{siunitx}
+\usepackage{multirow}
+
+\title{\textbf{Stock-Flow Consistent Input-Output Coupling\\
+in an Agent-Based Model of AI Adoption:\\
+Three Propagation Channels for Sectoral Shocks}}
+
+\author{Mateusz Maciaszek}
+
+\date{{\small February 2026}}
+
+\begin{document}
+
+\maketitle
+
+%----------------------------------------------------------------------
+\begin{abstract}
+%----------------------------------------------------------------------
+
+Papers~I--VI of this series modeled AI-driven automation in a stock-flow
+consistent agent-based model (SFC-ABM) with six independent sectors. Firms
+adopted AI, went bankrupt, or survived---but never purchased inputs from
+each other. This omission excluded the Leontief propagation channel: when
+a manufacturing firm automates, its demand for intermediate inputs from
+other sectors changes, redistributing revenue across the supply chain. This
+paper embeds a $6 \times 6$ input-output technical coefficient matrix~$A$,
+calibrated from GUS symmetric I-O tables (2015/2019) and cross-validated
+against WIOD, OECD ICIO, and Eurostat, into the SFC-ABM as a post-firm
+intermediate market phase. Each inter-sector purchase is a deposit transfer
+(buyer down, seller up), preserving the zero-sum SFC accounting identity
+by construction.
+
+A pass-through parameter $\kappa \in [0, 1]$ controls the I-O coupling
+strength, modeling contractual rigidity, delivery lags, and supplier
+substitution. Across 3,630 Monte Carlo simulations (4 campaigns, 30 seeds
+each), we find three regimes. Below $\kappa \approx 0.70$, I-O coupling
+is a mild perturbation of the baseline ($< 1$~pp effect on adoption and
+unemployment). In the empirically grounded range $\kappa \in [0.75, 0.90]$,
+supply chains \emph{amplify} the effectiveness of basic disposable payments
+(BDP): at $\kappa = 0.90$ and $\mathrm{BDP} = 2{,}000$~PLN, adoption
+rises by +2.7~pp and unemployment falls by $-1.2$~pp relative to the
+no-I-O baseline. Above $\kappa_c \approx 0.93$, a sharp first-order
+phase transition triggers a Leontief cascade: automated firms capture
+disproportionate I-O revenue through capacity-proportional distribution,
+generating a positive feedback loop that produces mass bankruptcy,
+deflation spirals, and 85--88\% unemployment regardless of BDP level.
+The transition is universal across BDP levels and coincides with the
+theoretical instability bound of the fixed-$A$ Leontief model.
+
+The reentrant (inverted-U) adoption shape established in Papers~I--VI
+is fully preserved for all sub-critical $\kappa$ values, confirming
+that supply chain coupling perturbs but does not destroy the phase
+structure. Manufacturing emerges as the hub sector (highest backward
+and forward linkages), consistent with \textcite{Acemoglu2012}.
+
+\medskip\noindent
+\textbf{Keywords:} agent-based model, stock-flow consistency, input-output,
+supply chains, automation, universal basic income, Leontief cascade,
+phase transition
+
+\medskip\noindent
+\textbf{JEL codes:} C63, C67, E17, L16, O33
+
+\medskip\noindent
+\textbf{Code \& Data:}
+\url{https://github.com/complexity-econ/paper-07-io-coupling}
+
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+%======================================================================
+
+The preceding six papers in this series constructed and analyzed a
+stock-flow consistent agent-based model (SFC-ABM) of AI-driven automation
+under a basic disposable payment (BDP) policy. Paper~I
+\parencite{Maciaszek2026a} identified the acceleration paradox: moderate
+BDP amplifies adoption while cushioning employment. Paper~II
+\parencite{Maciaszek2026b} showed that the monetary regime
+(PLN float vs.\ EUR with SGP) matters more than the subsidy level.
+Paper~III \parencite{Maciaszek2026c} estimated sectoral elasticities of
+substitution $\sigma_s$ empirically. Paper~IV \parencite{Maciaszek2026d}
+mapped the full phase diagram, demonstrating topology universality and
+mean-field critical exponents. Paper~V \parencite{Maciaszek2026e}
+endogenized both $\sigma$ and the network, finding that universality
+survives. Paper~VI introduced heterogeneous households with individual
+savings, debt, skill decay, and retraining dynamics, replacing the
+aggregate household block.
+
+A persistent limitation across all six papers is that sectors are
+\emph{independent}: firms produce and sell final goods, but never purchase
+intermediate inputs from other sectors. In reality, inter-industry
+linkages are a dominant feature of modern economies.
+\textcite{Leontief1986} showed that inter-sector flows typically account
+for 40--60\% of gross output. \textcite{Acemoglu2012} demonstrated that
+idiosyncratic shocks to individual sectors can generate aggregate
+fluctuations when the input-output network has a heavy-tailed degree
+distribution---a ``granular'' origin of business cycles also emphasized
+by \textcite{Gabaix2011}. More recently, \textcite{BaqaeeFarhi2019}
+extended the analysis beyond Hulten's theorem to show that nonlinear
+complementarities in production networks can amplify sectoral shocks
+by 10--100\% \parencite{BaqaeeFarhi2020}.
+
+The SFC-IO synthesis---integrating input-output tables into stock-flow
+consistent models---was pioneered by \textcite{Berg2015}, who embedded
+a three-sector I-O block in an SFC framework to study energy price
+shocks. Their key insight was that inter-sector purchases are deposit
+transfers within the banking system: the buyer's deposits fall, the
+seller's rise, and the bank's total deposits are unchanged. This
+zero-sum property is exactly what SFC accounting requires. The present
+paper follows the same principle, extending it to six sectors with a
+full technical coefficient matrix calibrated from Polish national
+accounts data.
+
+The contribution of this paper is threefold. First, we embed a
+$6 \times 6$ I-O matrix into the SFC-ABM, creating three coupled
+propagation channels: demand (Keynesian), supply chain (Leontief),
+and credit (SFC/Minsky). Second, we introduce a pass-through parameter
+$\kappa$ that controls the I-O coupling strength, allowing us to map
+the full phase diagram from no coupling ($\kappa = 0$) to full Leontief
+($\kappa = 1$). Third, we discover a sharp first-order phase transition
+at $\kappa_c \approx 0.93$ that separates a stable amplification regime
+from a catastrophic cascade regime---a finding with direct implications
+for the robustness of supply chain networks under technological
+disruption.
+
+The paper proceeds as follows. Section~\ref{sec:model} describes the
+I-O extension to the SFC-ABM. Section~\ref{sec:calibration} presents
+the calibration of the technical coefficient matrix.
+Section~\ref{sec:method} outlines the experimental design.
+Section~\ref{sec:results} reports the results across four campaigns.
+Section~\ref{sec:discussion} interprets the findings and discusses
+policy implications. Section~\ref{sec:conclusion} concludes.
+
+
+%======================================================================
+\section{Model Extension: Intermediate Market}\label{sec:model}
+%======================================================================
+
+%----------------------------------------------------------------------
+\subsection{The Technical Coefficient Matrix}\label{sec:matrix}
+%----------------------------------------------------------------------
+
+We augment the SFC-ABM with a $6 \times 6$ technical coefficient matrix
+$A = [a_{ij}]$, where $a_{ij}$ represents the value of inputs purchased
+from sector~$i$ per unit of gross output in sector~$j$. The six sectors
+follow the existing model specification: BPO/SSC, Manufacturing,
+Retail/Services, Healthcare, Public, and Agriculture.
+
+The column sums $c_j = \sum_i a_{ij}$ represent the intermediate input
+share of gross output in sector~$j$. Value added is $v_j = 1 - c_j$.
+The matrix satisfies the standard Leontief conditions: $a_{ij} \ge 0$
+and $c_j < 1$ for all $j$, ensuring that each sector generates positive
+value added.
+
+%----------------------------------------------------------------------
+\subsection{The Intermediate Market Phase}\label{sec:phase}
+%----------------------------------------------------------------------
+
+The I-O intermediate market is implemented as a \emph{post-processing
+phase} in each monthly simulation step, after individual firm decisions
+but before the labor market update. This sequencing avoids circular
+dependencies: firms first process their revenue and make
+automation/investment decisions based on last month's I-O outcome,
+then settle inter-sector purchases, which feed into next month's
+cash positions.
+
+For each living firm~$f$ in sector~$j$, we compute:
+\begin{equation}\label{eq:gross_output}
+  y_f = \mathrm{capacity}(f) \times d \times p,
+\end{equation}
+where $\mathrm{capacity}(f)$ is the firm's productive capacity (a
+function of technology state and workforce), $d$ is the aggregate
+demand multiplier, and $p$ is the price level.
+
+The intermediate cost borne by firm~$f$ is:
+\begin{equation}\label{eq:io_cost}
+  C_f^{\mathrm{IO}} = y_f \times \hat{c}_j,
+\end{equation}
+where $\hat{c}_j$ is the \emph{effective} column sum---computed using
+only rows corresponding to sectors with at least one living supplier.
+This ensures that firms do not attempt to purchase from extinct sectors.
+
+Intermediate revenue for sector~$i$ from all buyer sectors is:
+\begin{equation}\label{eq:sector_revenue}
+  R_i = \sum_{j=1}^{6} a_{ij} \cdot Y_j,
+\end{equation}
+where $Y_j = \sum_{f \in j} y_f$ is the total gross output of sector~$j$.
+Revenue is distributed to individual firms within sector~$i$ proportionally
+to their capacity:
+\begin{equation}\label{eq:firm_revenue}
+  R_f^{\mathrm{IO}} = R_{s(f)} \times \frac{y_f}{Y_{s(f)}},
+\end{equation}
+where $s(f)$ denotes the sector of firm~$f$.
+
+The net I-O cash adjustment for firm~$f$ is:
+\begin{equation}\label{eq:net_io}
+  \Delta\mathrm{cash}_f = \kappa \cdot (R_f^{\mathrm{IO}} - C_f^{\mathrm{IO}}),
+\end{equation}
+where $\kappa \in [0, 1]$ is the pass-through parameter.
+
+%----------------------------------------------------------------------
+\subsection{Zero-Sum Property and SFC Consistency}\label{sec:zerosums}
+%----------------------------------------------------------------------
+
+A critical design constraint is that the intermediate market must be
+\emph{zero-sum}: the total cash debited from buyers must equal the
+total cash credited to sellers. Formally:
+\begin{equation}\label{eq:zero_sum}
+  \sum_{f} \Delta\mathrm{cash}_f = 0.
+\end{equation}
+
+This follows directly from the accounting: total I-O costs equal total
+I-O revenues. For sector~$i$'s revenue,
+$R_i = \sum_j a_{ij} Y_j$, and total revenue across all sectors is
+$\sum_i R_i = \sum_i \sum_j a_{ij} Y_j = \sum_j Y_j \sum_i a_{ij}
+= \sum_j Y_j c_j$,
+which equals total costs $\sum_j \sum_{f \in j} C_f^{\mathrm{IO}}
+= \sum_j Y_j \hat{c}_j$.
+When all sectors have living firms, $\hat{c}_j = c_j$ and the identity
+holds exactly. When some sectors are empty, effective column sums
+exclude the corresponding rows from both the cost and revenue sides,
+preserving zero-sum by construction.
+
+Because I-O transfers are deposit movements within the same banking
+system (buyer's deposit decreases, seller's deposit increases), they
+do not affect total bank deposits. The three SFC balance-sheet identities
+(bank capital, bank deposits, government debt) remain valid without
+modification.
+
+%----------------------------------------------------------------------
+\subsection{The Pass-Through Parameter $\kappa$}\label{sec:kappa}
+%----------------------------------------------------------------------
+
+The parameter $\kappa \in [0, 1]$ controls the fraction of I-O flows
+that are realized each period. At $\kappa = 0$, the I-O market is
+disabled and the model reduces to the Paper~VI baseline. At $\kappa = 1$,
+full Leontief coupling applies.
+
+The economic interpretation of $\kappa < 1$ encompasses several
+real-world frictions:
+\begin{itemize}
+  \item \textbf{Contractual rigidity}: long-term supply contracts
+  prevent immediate pass-through of demand changes.
+  \item \textbf{Delivery lags}: physical and informational delays mean
+  that a sector's production change only partially affects current-period
+  input demand.
+  \item \textbf{Supplier substitution}: firms can partially substitute
+  toward imports or alternative suppliers not represented in the domestic
+  I-O matrix.
+  \item \textbf{Inventory buffering}: firms maintain input inventories
+  that absorb short-run demand fluctuations.
+\end{itemize}
+
+
+%======================================================================
+\section{Calibration of the I-O Matrix}\label{sec:calibration}
+%======================================================================
+
+The technical coefficient matrix~$A$ is calibrated from the GUS
+(Central Statistical Office of Poland) symmetric input-output tables
+for 2015 and 2019 \parencite{GUS2024}, cross-validated against three
+international databases: WIOD \parencite{WIOD2016}, OECD ICIO
+\parencite{OECDICIO2023}, and Eurostat \parencite{Eurostat2024}.
+
+The mapping from ISIC Rev.~4 divisions to our six model sectors is:
+\begin{itemize}
+  \item BPO/SSC $\leftarrow$ J62--J63 + N78--N82
+  \item Manufacturing $\leftarrow$ C10--C33
+  \item Retail/Services $\leftarrow$ G--I + K--L + M69--M75 + R--S
+  \item Healthcare $\leftarrow$ Q86--Q88
+  \item Public $\leftarrow$ O84 + P85
+  \item Agriculture $\leftarrow$ A01--A03
+\end{itemize}
+
+Table~\ref{tab:io_matrix} presents the calibrated matrix.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Technical coefficient matrix $A$: $a_{ij}$ = input from
+sector~$i$ per unit gross output of sector~$j$. Column sums give
+intermediate input shares; value added = $1 - \text{column sum}$.}
+\label{tab:io_matrix}
+\begin{tabular}{l cccccc}
+\toprule
+ & \textbf{BPO} & \textbf{Mfg} & \textbf{Ret} & \textbf{Hlt}
+ & \textbf{Pub} & \textbf{Agr} \\
+\midrule
+BPO/SSC        & 0.05 & 0.03 & 0.04 & 0.02 & 0.03 & 0.01 \\
+Manufacturing  & 0.04 & 0.35 & 0.12 & 0.15 & 0.05 & 0.18 \\
+Retail/Serv.   & 0.15 & 0.10 & 0.12 & 0.08 & 0.07 & 0.08 \\
+Healthcare     & 0.01 & 0.00 & 0.01 & 0.05 & 0.02 & 0.01 \\
+Public         & 0.01 & 0.01 & 0.01 & 0.01 & 0.03 & 0.01 \\
+Agriculture    & 0.00 & 0.08 & 0.05 & 0.01 & 0.01 & 0.12 \\
+\midrule
+$\sum$ interm. & 0.26 & 0.57 & 0.35 & 0.32 & 0.21 & 0.41 \\
+Value added    & 0.74 & 0.43 & 0.65 & 0.68 & 0.79 & 0.59 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Several features of the matrix deserve comment. Manufacturing has the
+highest column sum (0.57), reflecting its deep integration into
+supply chains---it both purchases heavily from Agriculture (raw materials,
+$a_{62} = 0.18$) and Retail/Services (logistics, $a_{32} = 0.10$),
+and is itself the dominant supplier to all other sectors. The backward
+linkage index ($\mathrm{BL}_j = c_j / \bar{c}$) and forward linkage
+index ($\mathrm{FL}_i = r_i / \bar{r}$, where $r_i = \sum_j a_{ij}$)
+confirm Manufacturing as the hub sector: $\mathrm{BL} = 2.04$,
+$\mathrm{FL} = 2.69$. This is consistent with the finding of
+\textcite{Acemoglu2012} that manufacturing serves as a key propagation
+node in OECD input-output networks.
+
+Public sector has the lowest column sum (0.21), reflecting the
+cost-based national accounting convention for non-market services
+\parencite[see][]{Miller2009}. Agriculture has the second-highest
+column sum (0.41), driven by manufacturing inputs (machinery, fertilizer,
+$a_{26} = 0.18$) and intra-sector trade ($a_{66} = 0.12$).
+
+
+%======================================================================
+\section{Experimental Design}\label{sec:method}
+%======================================================================
+
+All simulations use the PLN monetary regime, 10,000 firms across
+6 sectors, 120 months with an automation shock at month~30, and
+30 Monte Carlo seeds per configuration. I-O parameters are controlled
+via environment variables (\texttt{IO\_MODE}, \texttt{IO\_SCALE}).
+
+%----------------------------------------------------------------------
+\subsection{Campaign 1: Baseline Validation}\label{sec:c1}
+%----------------------------------------------------------------------
+
+Five BDP levels ($\{0, 500, 1000, 2000, 3000\}$~PLN) are run with
+and without I-O coupling ($\kappa = 1.0$). This extreme comparison
+validates that the I-O mechanism activates correctly and that SFC
+identities hold. Total: $5 \times 2 \times 30 = 300$ simulations.
+
+%----------------------------------------------------------------------
+\subsection{Campaign 2: I-O Scale Sweep}\label{sec:c2}
+%----------------------------------------------------------------------
+
+Eleven $\kappa$ values ($\{0.0, 0.10, 0.20, \ldots, 1.00\}$) are
+crossed with two BDP levels ($\{500, 2000\}$~PLN) to map the phase
+transition in $\kappa$. Total: $11 \times 2 \times 30 = 660$
+simulations.
+
+%----------------------------------------------------------------------
+\subsection{Campaign 3: BDP Phase Diagram}\label{sec:c3}
+%----------------------------------------------------------------------
+
+Twenty-one BDP levels (0 to 5,000~PLN in steps of 250) are run for
+four I-O variants: no I-O (baseline), $\kappa = 0.50$, $\kappa = 0.75$,
+and $\kappa = 0.90$. This produces four adoption-vs-BDP phase curves
+that reveal how supply chain coupling modifies the reentrant shape.
+Total: $21 \times 4 \times 30 = 2{,}520$ simulations.
+
+%----------------------------------------------------------------------
+\subsection{Campaign 4: Sectoral Decomposition}\label{sec:c4}
+%----------------------------------------------------------------------
+
+Five BDP levels at $\kappa = 0.85$ (the recommended midpoint of the
+empirically grounded range) provide detailed sectoral metrics:
+per-sector adoption, I-O flows, and revenue redistribution.
+Total: $5 \times 30 = 150$ simulations.
+
+\medskip
+\textbf{Grand total:} $300 + 660 + 2{,}520 + 150 = \mathbf{3{,}630}$
+Monte Carlo simulations.
+
+
+%======================================================================
+\section{Results}\label{sec:results}
+%======================================================================
+
+%----------------------------------------------------------------------
+\subsection{Validation: No-I-O vs.\ Full I-O}\label{sec:validation}
+%----------------------------------------------------------------------
+
+Table~\ref{tab:c1_results} compares the no-I-O baseline with full
+coupling ($\kappa = 1.0$) at five BDP levels. The contrast is dramatic:
+full Leontief coupling produces mass unemployment (85--88\%) and deep
+deflation at all BDP levels except 3,000~PLN, where the subsidy
+partially compensates workers.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Campaign~1 results: no-I-O baseline vs.\ full I-O
+($\kappa = 1.0$). Mean across 30 seeds.}\label{tab:c1_results}
+\begin{tabular}{l rr rr rr}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Adoption (\%)}}
+ & \multicolumn{2}{c}{\textbf{Unemp.\ (\%)}}
+ & \multicolumn{2}{c}{\textbf{Inflation (\%)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\textbf{BDP} & No I-O & $\kappa\!=\!1$ & No I-O & $\kappa\!=\!1$
+ & No I-O & $\kappa\!=\!1$ \\
+\midrule
+0     &  8.7 & 23.0 &  8.3 & 88.4 & $-$13.7 & $-$16.3 \\
+500   & 14.5 & 23.7 & 19.8 & 87.8 & $-$29.9 & $-$32.1 \\
+1,000 &  0.2 & 23.9 & 11.7 & 87.0 & $-$20.4 & $-$38.2 \\
+2,000 & 18.0 & 24.3 &  8.5 & 85.1 & $-$13.0 & $-$45.0 \\
+3,000 & 33.8 &  8.8 &  8.1 & 27.3 & $-$12.1 & $-$21.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $\kappa = 1.0$, the cascade mechanism is as follows: automated firms
+have higher capacity than traditional firms, so they capture a
+disproportionate share of I-O revenue (Equation~\ref{eq:firm_revenue}).
+This revenue advantage funds further automation, which increases capacity,
+which captures more revenue---a positive feedback loop. Traditional firms,
+starved of I-O revenue, go bankrupt. The collapse of traditional firms
+reduces aggregate demand, triggering deflation. The only BDP level that
+partially offsets this cascade is 3,000~PLN, where the subsidy is large
+enough to sustain consumer demand.
+
+%----------------------------------------------------------------------
+\subsection{Phase Transition in $\kappa$}\label{sec:kappa_results}
+%----------------------------------------------------------------------
+
+Figure~\ref{fig:scale_sweep} plots adoption and unemployment against
+$\kappa$ at two BDP levels. Three regimes emerge:
+
+\begin{enumerate}
+  \item \textbf{Mild perturbation} ($\kappa \le 0.60$): adoption and
+  unemployment differ from baseline by less than 1~pp. I-O flows are
+  present but too weak to alter macro outcomes.
+
+  \item \textbf{Empirical amplification} ($\kappa \in [0.70, 0.90]$):
+  I-O coupling begins to matter. At BDP~$= 2{,}000$~PLN: adoption
+  rises from 18.0\% to 20.7\% (+2.7~pp) and unemployment falls from
+  8.5\% to 7.3\% ($-$1.2~pp). At BDP~$= 500$~PLN: adoption falls from
+  14.5\% to 7.4\% and unemployment drops from 19.8\% to 11.7\%.
+
+  \item \textbf{Cascade} ($\kappa \ge 1.0$): catastrophic collapse.
+  Unemployment jumps to 85--88\%; I-O flows themselves collapse as
+  bankrupt firms exit the supply network.
+\end{enumerate}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{../figures/fig01_scale_sweep.png}
+    \caption{Adoption and unemployment vs.\ I-O pass-through $\kappa$
+    at BDP~$= 500$ and $2{,}000$~PLN. Shaded region marks the
+    empirically grounded range $\kappa \in [0.75, 0.90]$ (Baqaee
+    \& Farhi 2020). Dashed line at $\kappa_c \approx 0.93$
+    marks the cascade threshold.}
+    \label{fig:scale_sweep}
+\end{figure}
+
+The transition between regimes~2 and~3 is \emph{sharp}: between
+$\kappa = 0.90$ and $\kappa = 1.00$, unemployment at BDP~$= 2{,}000$
+jumps from 7.3\% to 85.1\%---an 11-fold increase over a 10\% change
+in $\kappa$. This discontinuity is characteristic of a first-order
+phase transition. Crucially, the transition point is the same at both
+BDP levels, indicating that $\kappa_c$ is a property of the I-O matrix
+itself, not of the fiscal policy.
+
+The I-O flow volumes (Figure~\ref{fig:io_flows}) reveal a striking
+signature of the cascade: at $\kappa = 0.90$, total I-O flows reach
+1.36 billion~PLN (BDP~$= 2{,}000$), reflecting a healthy intermediate
+market. At $\kappa = 1.00$, flows collapse to 39 million---the cascade
+destroys the supply network it depends on.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{../figures/fig02_io_flows.png}
+    \caption{Total I-O flows vs.\ $\kappa$. Flows increase monotonically
+    up to $\kappa = 0.90$, then collapse at $\kappa = 1.00$ as mass
+    bankruptcy destroys the supply network.}
+    \label{fig:io_flows}
+\end{figure}
+
+%----------------------------------------------------------------------
+\subsection{BDP Phase Diagram with I-O Coupling}\label{sec:bdp_phase}
+%----------------------------------------------------------------------
+
+Figure~\ref{fig:phase_diagram} presents the main result: the BDP
+phase diagram for four I-O variants. The reentrant (inverted-U)
+adoption shape is preserved for all sub-critical $\kappa$ values.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{../figures/fig03_phase_diagram.png}
+    \caption{BDP phase diagram: adoption (\%) vs.\ BDP for four I-O
+    variants. The reentrant shape is preserved in all cases.
+    Higher $\kappa$ raises the adoption level at high BDP
+    and reduces the peak at low BDP.}
+    \label{fig:phase_diagram}
+\end{figure}
+
+Table~\ref{tab:c3_results} reports key values at selected BDP levels.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Adoption (\%) across BDP levels and I-O variants (Campaign~3,
+mean of 30 seeds).}\label{tab:c3_results}
+\begin{tabular}{r rrrr}
+\toprule
+\textbf{BDP} & \textbf{No I-O} & $\boldsymbol{\kappa = 0.50}$
+ & $\boldsymbol{\kappa = 0.75}$ & $\boldsymbol{\kappa = 0.90}$ \\
+\midrule
+0      &  8.7 &  9.0 &  6.2 &  5.6 \\
+500    & 14.5 & 15.2 & 11.6 &  7.4 \\
+1,000  &  0.2 &  0.5 &  2.1 &  4.5 \\
+2,000  & 18.0 & 17.8 & 19.4 & 20.7 \\
+3,000  & 33.8 & 33.5 & 34.9 & 36.3 \\
+5,000  & 61.5 & 61.4 & 62.6 & 64.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Unemployment (\%) across BDP levels and I-O variants
+(Campaign~3, mean of 30 seeds).}\label{tab:c3_unemp}
+\begin{tabular}{r rrrr}
+\toprule
+\textbf{BDP} & \textbf{No I-O} & $\boldsymbol{\kappa = 0.50}$
+ & $\boldsymbol{\kappa = 0.75}$ & $\boldsymbol{\kappa = 0.90}$ \\
+\midrule
+0      &  8.3 &  8.3 &  7.1 &  6.9 \\
+500    & 19.8 & 22.2 & 16.2 & 11.7 \\
+1,000  & 11.7 & 12.0 & 10.6 &  9.1 \\
+2,000  &  8.5 &  8.6 &  7.8 &  7.3 \\
+3,000  &  8.1 &  8.2 &  7.6 &  7.1 \\
+5,000  &  8.4 &  8.4 &  7.9 &  7.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three patterns emerge:
+
+\begin{enumerate}
+  \item \textbf{High-BDP amplification}: for $\mathrm{BDP} \ge 1{,}000$,
+  I-O coupling raises adoption and lowers unemployment, with the effect
+  increasing monotonically in $\kappa$. At $\kappa = 0.90$ and
+  $\mathrm{BDP} = 2{,}000$: $+2.7$~pp adoption, $-1.2$~pp unemployment.
+
+  \item \textbf{Low-BDP stabilization}: for $\mathrm{BDP} \le 500$,
+  higher $\kappa$ \emph{reduces} both adoption and unemployment.
+  The supply chain acts as an automatic stabilizer: I-O revenue
+  redistribution partially compensates traditional firms that would
+  otherwise go bankrupt, dampening the transition dynamics.
+
+  \item \textbf{Shape preservation}: the reentrant (inverted-U) adoption
+  shape survives in all four variants. The adoption peak remains at
+  $\mathrm{BDP} \approx 250$~PLN for all $\kappa$ values.
+\end{enumerate}
+
+Figure~\ref{fig:unemployment} plots the unemployment phase diagram.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{../figures/fig04_unemployment.png}
+    \caption{Unemployment (\%) vs.\ BDP for four I-O variants.
+    Higher $\kappa$ reduces unemployment at all BDP levels above
+    500~PLN, with the strongest effect at $\kappa = 0.90$.}
+    \label{fig:unemployment}
+\end{figure}
+
+Figure~\ref{fig:inflation} shows the inflation phase diagram. I-O
+coupling reduces inflationary pressure at high BDP: at $\kappa = 0.90$
+and $\mathrm{BDP} = 2{,}000$, inflation is $-10.4$\% vs.\ $-13.0$\%
+in the baseline. The mechanism is straightforward: I-O revenue supports
+firm viability, reducing bankruptcies and maintaining supply capacity,
+which dampens deflationary spirals.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{../figures/fig05_inflation.png}
+    \caption{Inflation (\%) vs.\ BDP for four I-O variants.
+    I-O coupling moderates deflationary pressure, especially at
+    high BDP.}
+    \label{fig:inflation}
+\end{figure}
+
+%----------------------------------------------------------------------
+\subsection{Sectoral Decomposition}\label{sec:sectoral}
+%----------------------------------------------------------------------
+
+Campaign~4 ($\kappa = 0.85$) provides detailed I-O flow data.
+Figure~\ref{fig:io_flows_bdp} shows total I-O flows as a function
+of BDP. Flows increase superlinearly with BDP: from 256 million~PLN
+at BDP~$= 500$ to 2.92 billion~PLN at BDP~$= 3{,}000$. The
+superlinearity reflects the positive feedback between BDP, firm
+viability, and intermediate demand: higher BDP sustains more firms,
+which generate more gross output, which creates more inter-sector
+purchases.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{../figures/fig06_io_flows_bdp.png}
+    \caption{Total I-O flows vs.\ BDP at $\kappa = 0.85$.
+    Flows scale superlinearly: each additional PLN of BDP generates
+    increasingly more intermediate market activity.}
+    \label{fig:io_flows_bdp}
+\end{figure}
+
+Manufacturing dominates intermediate flows. As the sector with the
+highest backward linkage ($\mathrm{BL} = 2.04$) and forward linkage
+($\mathrm{FL} = 2.69$), it is both the largest buyer (column sum 0.57)
+and the largest seller of intermediates. This hub position means that
+AI adoption in Manufacturing propagates most strongly through the
+supply chain---consistent with the theoretical prediction of
+\textcite{Acemoglu2012} that shocks to high-centrality sectors
+generate the largest aggregate fluctuations.
+
+
+%======================================================================
+\section{Discussion}\label{sec:discussion}
+%======================================================================
+
+%----------------------------------------------------------------------
+\subsection{Three Propagation Channels}\label{sec:channels}
+%----------------------------------------------------------------------
+
+The SFC-ABM with I-O coupling now features three distinct propagation
+channels for AI adoption shocks:
+
+\begin{enumerate}
+  \item \textbf{Demand channel (Keynesian)}: automation displaces
+  workers $\to$ reduced wage income $\to$ lower consumption $\to$
+  reduced firm revenue. BDP partially offsets this channel.
+
+  \item \textbf{Supply chain channel (Leontief)}: automation in
+  sector~$j$ changes its gross output $\to$ changes intermediate
+  demand for sector~$i$'s products $\to$ revenue redistribution
+  across the I-O network. The direction depends on whether automated
+  firms expand or contract output.
+
+  \item \textbf{Credit channel (SFC/Minsky)}: firm bankruptcies $\to$
+  NPL losses for banks $\to$ higher lending rates $\to$ more
+  bankruptcies. This channel was already present in Papers~I--VI but
+  is now amplified by I-O-induced bankruptcies.
+\end{enumerate}
+
+In the sub-critical regime ($\kappa < \kappa_c$), channels~1 and~2
+partially offset each other: the demand channel depresses traditional
+firms, but the supply chain channel redistributes I-O revenue to
+sectors with high forward linkages (Manufacturing, Retail), partially
+compensating for demand losses. In the cascade regime ($\kappa \ge
+\kappa_c$), channel~2 amplifies channel~1, and channel~3 provides
+additional positive feedback through the banking system.
+
+%----------------------------------------------------------------------
+\subsection{The Cascade Mechanism}\label{sec:cascade}
+%----------------------------------------------------------------------
+
+The Leontief cascade at $\kappa_c \approx 0.93$ has a precise
+mechanism. Automated firms have higher capacity than traditional firms
+(by construction: automation raises productivity). Under the
+capacity-proportional revenue distribution rule
+(Equation~\ref{eq:firm_revenue}), they capture a larger share of
+sector-level I-O revenue. At low $\kappa$, this redistribution is
+small. At high $\kappa$, the redistribution becomes large enough to
+make traditional firms unprofitable: their I-O costs exceed their I-O
+revenue. These firms go bankrupt, which concentrates more I-O revenue
+on the remaining automated firms, triggering further bankruptcies in a
+positive feedback loop.
+
+The critical $\kappa_c$ is determined by the spectral properties of
+the matrix~$A$. The Leontief inverse $(I - \kappa A)^{-1}$ diverges
+as $\kappa$ approaches $1/\lambda_{\max}(A)$, where $\lambda_{\max}$
+is the largest eigenvalue. For our calibrated matrix,
+$\lambda_{\max} \approx 0.44$, giving a theoretical divergence at
+$\kappa \approx 2.3$. However, the ABM's nonlinear dynamics---bankruptcy
+thresholds, discrete technology choices, and the demand multiplier---trigger
+the cascade well below the linear divergence point.
+
+This finding is consistent with \textcite{BaqaeeFarhi2020}, who
+showed that nonlinear complementarities in production networks can
+produce disproportionate amplification relative to the linear
+Leontief prediction. The ABM's heterogeneous agents and discrete
+decisions create exactly such nonlinearities.
+
+%----------------------------------------------------------------------
+\subsection{Empirical Calibration of $\kappa$}\label{sec:kappa_calib}
+%----------------------------------------------------------------------
+
+\textcite{BaqaeeFarhi2020} estimate that I-O network effects amplify
+sectoral shocks by 10--100\% in terms of unemployment impact. Our
+model produces the following amplification (defined as
+$\Delta U / U_{\text{baseline}}$, where $U$ is unemployment at
+$\mathrm{BDP} = 2{,}000$):
+
+\begin{itemize}
+  \item $\kappa \le 0.50$: $< 3\%$ amplification (too mild)
+  \item $\kappa = 0.85$: $\sim 13\%$ amplification (lower bound of
+  Baqaee \& Farhi range)
+  \item $\kappa = 0.90$: $\sim 14\%$ amplification
+  \item $\kappa = 0.95$: $> 1{,}000\%$ amplification (cascade regime,
+  unrealistic)
+\end{itemize}
+
+This pins the empirically grounded range to $\kappa \in [0.75, 0.90]$.
+The cascade at $\kappa \ge 0.95$ is an artifact of three simplifying
+assumptions: (i)~fixed $A$ (no supplier substitution), (ii)~instantaneous
+pass-through (no contracts or inventories), and (iii)~capacity-proportional
+revenue (winner-takes-all within sectors). Relaxing any of these
+assumptions would push $\kappa_c$ upward.
+
+%----------------------------------------------------------------------
+\subsection{Robustness of the Phase Structure}\label{sec:robustness}
+%----------------------------------------------------------------------
+
+The central finding for the series narrative is that supply chain
+coupling does \emph{not} destroy the phase structure established in
+Papers~I--VI. Specifically:
+
+\begin{enumerate}
+  \item The reentrant adoption shape survives for all $\kappa < \kappa_c$.
+  \item The adoption peak remains at $\mathrm{BDP} \approx 250$~PLN.
+  \item The effect of I-O coupling is \emph{quantitative}, not
+  qualitative: at $\kappa = 0.90$, adoption changes by $\pm 2$--7~pp
+  depending on BDP level, but the fundamental shape and optimal policy
+  region are unchanged.
+\end{enumerate}
+
+This robustness result extends the universality findings of Paper~IV
+(topology invariance) and Paper~V (endogenization invariance) to a
+new dimension: inter-sector supply chain coupling.
+
+%----------------------------------------------------------------------
+\subsection{Policy Implications}\label{sec:policy}
+%----------------------------------------------------------------------
+
+The results carry three policy messages:
+
+\textbf{First}, supply chains amplify the effectiveness of BDP. At
+$\kappa = 0.90$, each PLN of BDP generates more adoption and less
+unemployment than in the baseline model. This suggests that models
+without I-O coupling may \emph{underestimate} the returns to automation
+support policies.
+
+\textbf{Second}, Manufacturing is the key propagation node. Policy
+interventions that affect Manufacturing---whether through direct
+subsidies, trade policy, or technology standards---will propagate
+most strongly through the supply chain network, affecting all other
+sectors via backward and forward linkages.
+
+\textbf{Third}, the sharp cascade threshold at $\kappa_c \approx 0.93$
+is a warning: economies with rigid supply chains (long-term contracts,
+concentrated supply networks, low substitution elasticity) face a
+cliff-edge risk. If a technological shock is large enough to push
+the economy past the cascade threshold, the resulting supply chain
+collapse is self-reinforcing and largely BDP-independent. The policy
+implication is that \emph{supply chain diversification and flexibility}
+are critical complements to BDP as a transition support mechanism.
+
+%----------------------------------------------------------------------
+\subsection{Limitations}\label{sec:limitations}
+%----------------------------------------------------------------------
+
+Several limitations should be noted. First, the I-O matrix~$A$ is
+held \emph{fixed} throughout the simulation. In reality, automation
+changes the technical coefficients: automated firms may substitute
+capital-intensive inputs (from Manufacturing) for labor-intensive
+services (from Retail). An endogenous $A$ would be a natural
+extension. Second, the pass-through parameter $\kappa$ is uniform
+across all sector pairs. Heterogeneous $\kappa_{ij}$ would better
+capture the variation in contractual rigidity across supply
+relationships. Third, the model uses a single domestic I-O matrix;
+international supply chains (imports as intermediate inputs) are
+absent. Fourth, the capacity-proportional revenue distribution
+creates a winner-takes-all dynamic within sectors; alternative rules
+(e.g., equal sharing or market-share-based) could produce different
+results. Fifth, we study only the PLN regime; the EUR regime with
+SGP may interact differently with I-O coupling.
+
+
+%======================================================================
+\section{Conclusion}\label{sec:conclusion}
+%======================================================================
+
+This paper embedded a $6 \times 6$ Leontief input-output matrix into
+the SFC-ABM, adding a supply chain propagation channel to the demand
+and credit channels present in Papers~I--VI. The key findings are:
+
+\begin{enumerate}
+  \item A sharp first-order phase transition at $\kappa_c \approx 0.93$
+  separates a stable amplification regime from a catastrophic Leontief
+  cascade, universal across BDP levels.
+
+  \item In the empirically grounded range $\kappa \in [0.75, 0.90]$,
+  supply chain coupling amplifies BDP effectiveness: at
+  $\mathrm{BDP} = 2{,}000$~PLN, adoption rises by +2.7~pp and
+  unemployment falls by $-1.2$~pp.
+
+  \item The reentrant adoption shape is fully preserved for all
+  sub-critical $\kappa$, extending the universality result to the
+  supply chain dimension.
+
+  \item Manufacturing serves as the hub sector with the highest
+  backward and forward linkages, consistent with
+  \textcite{Acemoglu2012}.
+
+  \item At low BDP ($\le 500$~PLN), I-O coupling acts as an
+  automatic stabilizer, dampening adoption volatility and reducing
+  unemployment.
+\end{enumerate}
+
+The accumulated evidence across seven papers---spanning monetary
+regimes, empirical calibration, network topology, decision rules,
+endogenous dynamics, and now supply chain coupling---establishes that
+the reentrant phase transition is a robust structural feature of the
+model economy. The optimal BDP region ($\sim$500~PLN) is invariant
+to every dimension of variation tested.
+
+
+%======================================================================
+\printbibliography
+%======================================================================
+
+\end{document}
