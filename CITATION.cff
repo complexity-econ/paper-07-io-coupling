@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+type: software
+title: "Stock-Flow Consistent Input-Output Coupling in an Agent-Based Model of AI Adoption"
+message: "If you use this software, please cite it as below."
+authors:
+  - family-names: Maciaszek
+    given-names: Mateusz
+version: 1.0.0
+date-released: 2026-02-27
+license: MIT
+repository-code: https://github.com/complexity-econ/paper-07-io-coupling
+keywords:
+  - input-output
+  - supply chains
+  - Leontief
+  - phase transition
+  - agent-based model
+  - stock-flow consistent
+  - automation
+  - universal basic income
+  - complexity economics
